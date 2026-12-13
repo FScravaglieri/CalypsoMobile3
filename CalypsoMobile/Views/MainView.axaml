@@ -1,0 +1,1251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:CalypsoMobile.ViewModels"
+             xmlns:views="clr-namespace:CalypsoMobile.Views"
+             xmlns:models="using:CalypsoMobile.Models"
+             x:Name="RootView"
+             x:Class="CalypsoMobile.Views.MainView"
+             x:DataType="vm:MainViewModel"
+             Background="#121417">
+
+  <UserControl.Resources>
+    <views:EqualityConverter x:Key="EqConv" />
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- ========================================================= -->
+    <!-- HEADER CALYPSO (COMUN MOBILE + DESKTOP)                   -->
+    <!-- ========================================================= -->
+    <Border Grid.Row="0" Background="#181B20" BorderBrush="#2D333B" BorderThickness="0,0,0,1" Padding="14,10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- Logo bulă portocalie Calypso -->
+        <Border Background="#FF6F00" CornerRadius="10,10,2,10" Width="36" Height="36" VerticalAlignment="Center">
+          <TextBlock Text="C" Foreground="White" FontWeight="Black" FontSize="22"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+
+        <!-- Titlu aplicație + Nume operator logat -->
+        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="Calypso" Foreground="#F3F4F6" FontWeight="Bold" FontSize="18" LetterSpacing="1" />
+
+          <!-- Se afișează când NU este logat -->
+          <TextBlock Text="MOBILE MAINTENANCE"
+                     IsVisible="{Binding CurrentOperator, Converter={x:Static ObjectConverters.IsNull}}"
+                     Foreground="#FF6F00" FontWeight="SemiBold" FontSize="11" />
+
+          <!-- Se afișează automat DUPĂ ce introduce matricula -->
+          <StackPanel Orientation="Horizontal" Spacing="6"
+                      IsVisible="{Binding CurrentOperator, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding CurrentOperator.Nume}"
+                       Foreground="#10B981" FontWeight="SemiBold" FontSize="12"
+                       TextTrimming="CharacterEllipsis" MaxWidth="200" VerticalAlignment="Center" />
+            <Button Content="Ieșire"
+                    Command="{Binding LogoutCommand}"
+                    Background="#2D333B"
+                    Foreground="#F3F4F6"
+                    FontSize="10"
+                    Padding="8,2"
+                    CornerRadius="6"
+                    VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Bulină status conexiune + text status -->
+        <Button Grid.Column="2"
+                Command="{Binding ReconnectCommand}"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="6,4"
+                VerticalAlignment="Center"
+                ToolTip.Tip="Apasă pentru reconectare">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse Width="12" Height="12" Fill="{Binding ConnectionDotColor}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding StatusBanner}" Foreground="#9CA3AF"
+                       FontSize="11" VerticalAlignment="Center" MaxWidth="220" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ========================================================= -->
+    <!-- ZONA DE CONȚINUT DINAMIC                                  -->
+    <!-- ========================================================= -->
+    <Grid Grid.Row="1">
+
+      <!-- ========================================================= -->
+      <!-- ECRAN 0: AUTENTIFICARE MATRICOLĂ                          -->
+      <!-- ========================================================= -->
+      <Grid IsVisible="{Binding IsLoginVisible}"
+            VerticalAlignment="Center" Margin="20">
+        <Border Background="#181B20" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="16" Padding="24" MaxWidth="400">
+          <StackPanel Spacing="16">
+            <TextBlock Text="IDENTIFICARE OPERATOR" Foreground="#FF6F00" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" />
+            <TextBlock Text="Introduceți numărul de matricolă pentru a accesa comenzile și pontajul."
+                       Foreground="#9CA3AF" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" />
+
+            <StackPanel Spacing="6">
+              <TextBlock Text="MATRICOLĂ" Foreground="#F3F4F6" FontWeight="SemiBold" FontSize="12" />
+              <TextBox Text="{Binding MatricolaInput}"
+                       Watermark="Ex: 1024"
+                       FontSize="18"
+                       MinHeight="48"
+                       VerticalContentAlignment="Center">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding LoginCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+            </StackPanel>
+
+            <TextBlock Text="{Binding LoginErrorMessage}"
+                       Foreground="#EF4444"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       HorizontalAlignment="Center"
+                       IsVisible="{Binding LoginErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Button Content="INTRĂ ÎN APLICAȚIE"
+                    Command="{Binding LoginCommand}"
+                    Background="#FF6F00"
+                    Foreground="White"
+                    FontWeight="Bold"
+                    FontSize="15"
+                    MinHeight="48"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- ========================================================= -->
+      <!-- MODALITATEA 1: LAYOUT MOBILE (< 950px)                    -->
+      <!-- ========================================================= -->
+      <Grid IsVisible="{Binding ShowMobileLayout}">
+
+        <!-- ECRAN 1: COMENZI -->
+        <Grid RowDefinitions="Auto,Auto,*" Margin="14"
+              IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=Orders}">
+          <TextBox Grid.Row="0" Watermark="🔍 Caută comandă (#1042) sau masina..."
+                   Text="{Binding SearchQuery}" MinHeight="48" FontSize="15"
+                   Background="#1E2229" Foreground="#F3F4F6" CornerRadius="10" Margin="0,0,0,10" />
+
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+            <Button Content="Toate" Command="{Binding SetFilterCommand}" CommandParameter="Toate" Classes="calypsoSecondary" MinHeight="40" Padding="14,0" />
+            <Button Content="🔴 Urgente" Command="{Binding SetFilterCommand}" CommandParameter="Urgente" Classes="calypsoSecondary" MinHeight="40" Padding="14,0" />
+            <Button Content="⏳ În lucru" Command="{Binding SetFilterCommand}" CommandParameter="InLucru" Classes="calypsoSecondary" MinHeight="40" Padding="14,0" />
+          </StackPanel>
+
+          <ScrollViewer Grid.Row="2">
+            <ItemsControl ItemsSource="{Binding FilteredOrders}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="#181B20" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="14" Padding="14" Margin="0,0,0,10">
+                    <StackPanel Spacing="8">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Id, StringFormat='COMANDĂ {0}'}"
+                                   Foreground="#F3F4F6"
+                                   FontWeight="Bold"
+                                   FontSize="15"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,8,0"
+                                   VerticalAlignment="Center" />
+
+                        <Border Grid.Column="1"
+                                IsVisible="{Binding HasOpenActivity}"
+                                Background="#1A10B981"
+                                BorderBrush="#10B981"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="7,3"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center">
+                          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Ellipse Width="7" Height="7" Fill="#10B981" VerticalAlignment="Center" />
+                            <TextBlock Text="⚙ ACTIV"
+                                       Foreground="#10B981"
+                                       FontWeight="Bold"
+                                       FontSize="10"
+                                       VerticalAlignment="Center" />
+                          </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2"
+                                Background="#2D333B"
+                                CornerRadius="6"
+                                Padding="8,4"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Priority}"
+                                     Foreground="#FF6F00"
+                                     FontWeight="Bold"
+                                     FontSize="11" />
+                        </Border>
+                      </Grid>
+
+                      <TextBlock Text="{Binding MachineName, StringFormat='Masina: {0}'}"
+                                 Foreground="#E5E7EB"
+                                 FontWeight="SemiBold"
+                                 FontSize="15"
+                                 TextWrapping="Wrap" />
+
+                      <TextBlock Text="{Binding Location, StringFormat='Tip: {0}'}"
+                                 Foreground="#9CA3AF"
+                                 FontSize="15"
+                                 TextWrapping="Wrap" />
+
+                      <TextBlock Text="{Binding ProgressText}"
+                                 Foreground="#10B981"
+                                 FontWeight="SemiBold"
+                                 FontSize="13" />
+
+                      <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
+                        <Button Grid.Column="0"
+                                Content="✓ ÎNCHIDE OPERATIE"
+                                Command="{Binding #RootView.((vm:MainViewModel)DataContext).RequestDirectCloseOrderCommand}"
+                                CommandParameter="{Binding}"
+                                IsVisible="{Binding !IsClosed}"
+                                Background="#2D333B"
+                                BorderBrush="#10B981"
+                                BorderThickness="1"
+                                Foreground="#10B981"
+                                FontWeight="Bold"
+                                FontSize="13"
+                                MinHeight="44"
+                                Padding="12,0"
+                                Margin="0,0,8,0"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center" />
+
+                        <Button Grid.Column="1"
+                                Content="DESCHIDE OPERAȚII >"
+                                Command="{Binding #RootView.((vm:MainViewModel)DataContext).OpenOrderCommand}"
+                                CommandParameter="{Binding}"
+                                Background="#FF6F00"
+                                Foreground="White"
+                                FontWeight="Bold"
+                                FontSize="14"
+                                MinHeight="44"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center" />
+                      </Grid>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- ECRAN 2: OPERAȚII -->
+        <Grid RowDefinitions="Auto,Auto,*" Margin="14"
+              IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=Operations}">
+          <Button Grid.Row="0" Content="← Înapoi la Comenzi" Command="{Binding BackToOrdersCommand}"
+                  Classes="calypsoSecondary" HorizontalAlignment="Left" Padding="14,0" Margin="0,0,0,12" />
+
+          <Border Grid.Row="1" Classes="calypsoCard" Margin="0,0,0,12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SelectedOrder.Id, StringFormat='COMANDĂ {0}'}" Foreground="#FF6F00" FontWeight="Bold" FontSize="18" />
+              <TextBlock Text="{Binding SelectedOrder.MachineName}" Foreground="#F3F4F6" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding SelectedOrder.Location}" Foreground="#9CA3AF" FontSize="14" />
+            </StackPanel>
+          </Border>
+
+          <ScrollViewer Grid.Row="2">
+            <ItemsControl ItemsSource="{Binding SelectedOrder.Operations}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="calypsoCard" Margin="0,0,0,12">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="{Binding StatusLabel}" Foreground="#10B981" FontWeight="Bold" FontSize="13" />
+                      <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <Button Content="DESCHIDE ACTIVITATE  >"
+                              Command="{Binding #RootView.((vm:MainViewModel)DataContext).OpenOperationCommand}"
+                              CommandParameter="{Binding}"
+                              Classes="calypsoPrimary" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- ECRAN 3: ACTIVITĂȚI -->
+        <ScrollViewer x:Name="ActivityScrollViewer" Margin="14"
+                      IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=Activity}">
+          <StackPanel Spacing="12" Margin="0,0,0,24">
+            <Button Content="← Înapoi la Operații" Command="{Binding BackToOperationsCommand}"
+                    Classes="calypsoSecondary" HorizontalAlignment="Left" Padding="14,0" />
+
+            <Border Classes="calypsoCard">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding SelectedOperation.Title}" Foreground="#FF6F00" FontWeight="Bold" FontSize="14" />
+                <TextBlock Text="{Binding SelectedActivity.Title}" Foreground="#F3F4F6" FontWeight="Bold" FontSize="17" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="calypsoCard">
+              <Grid ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0" Content="▶ START" Command="{Binding ToggleTimerCommand}" CommandParameter="START" Classes="calypsoSecondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,4,0" />
+                <Button Grid.Column="1" Content="⏸ PAUZĂ" Command="{Binding ToggleTimerCommand}" CommandParameter="PAUSE" Classes="calypsoSecondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0" />
+                <Button Grid.Column="2" Content="⏹ STOP" Command="{Binding ToggleTimerCommand}" CommandParameter="STOP" Classes="calypsoSecondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="4,0,0,0" />
+              </Grid>
+            </Border>
+
+            <Border Classes="calypsoCard">
+              <StackPanel Spacing="8">
+                <TextBlock Text="📋 ACTIVITĂȚI EFECTUATE PE OPERAȚIE" Foreground="#FF6F00" FontWeight="Bold" FontSize="14" />
+
+                <TextBlock Text="Nu există activități înregistrate încă."
+                           Foreground="#9CA3AF" FontSize="13"
+                           IsVisible="{Binding !SelectedOperation.Activities.Count}" />
+
+                <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding SelectedOperation.Activities}" Margin="0,0,6,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Command="{Binding #RootView.((vm:MainViewModel)DataContext).SelectActivityCommand}"
+                                CommandParameter="{Binding}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                Margin="0,0,0,8"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch">
+                          <Panel>
+                            <Border IsVisible="{Binding !IsSelected}"
+                                    Background="#1E2229"
+                                    BorderBrush="#2D333B"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12">
+                              <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                  <TextBlock Grid.Column="0" Text="{Binding Title}" Foreground="#E5E7EB" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                  <Border Grid.Column="1" Background="{Binding StatusColor}" CornerRadius="4" Padding="6,2" VerticalAlignment="Top" Margin="6,0,0,0">
+                                    <TextBlock Text="{Binding StatusText}" Foreground="White" FontWeight="Bold" FontSize="10" />
+                                  </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Notes}" Foreground="#9CA3AF" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Border>
+
+                            <Border IsVisible="{Binding IsSelected}"
+                                    Background="#331E0D"
+                                    BorderBrush="#FF6F00"
+                                    BorderThickness="2"
+                                    CornerRadius="10"
+                                    Padding="12">
+                              <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                  <TextBlock Grid.Column="0" Text="{Binding Title}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" />
+                                  <Border Grid.Column="1" Background="{Binding StatusColor}" CornerRadius="4" Padding="6,2" VerticalAlignment="Top" Margin="6,0,0,0">
+                                    <TextBlock Text="{Binding StatusText}" Foreground="White" FontWeight="Bold" FontSize="10" />
+                                  </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Notes}" Foreground="#FDBA74" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Border>
+                          </Panel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*">
+              <Button Grid.Column="0" Content="📄 Documente Suport" Command="{Binding OpenDocumentsCommand}" Classes="calypsoSecondary" HorizontalAlignment="Stretch" Margin="0,0,4,0" />
+              <Button Grid.Column="1" Content="⚙️ Piese de Schimb" Command="{Binding OpenSparePartsCommand}" Classes="calypsoSecondary" HorizontalAlignment="Stretch" Margin="4,0,0,0" />
+            </Grid>
+
+            <Border Classes="calypsoCard">
+              <StackPanel Spacing="8">
+                <TextBlock Text="📝 GESTIONARE NOTE OPERATOR" Foreground="#F3F4F6" FontWeight="Bold" FontSize="15" />
+                <TextBlock Text="{Binding SelectedActivity.Notes}" Foreground="#9CA3AF" FontSize="14" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Watermark="Scrie observație..." Text="{Binding NewNoteText}"
+                           MinHeight="48" Background="#121417" Foreground="#F3F4F6" Margin="0,0,8,0" />
+                  <Button Grid.Column="1" Content="Adaugă" Command="{Binding AddNoteCommand}" Classes="calypsoSecondary" Padding="14,0" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ECRAN 4: PIESE DE SCHIMB -->
+        <Grid RowDefinitions="Auto,Auto,*,Auto"
+              IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=SpareParts}"
+              Margin="12">
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+            <Button Grid.Column="0" Content="← Înapoi"
+                    Command="{Binding GoBackFromSparePartsCommand}"
+                    Padding="12,8" CornerRadius="8"/>
+            <TextBlock Grid.Column="1" Text="{Binding SparePartsTitle}"
+                       FontSize="20" FontWeight="Bold"
+                       VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            <ToggleButton Grid.Column="2"
+                          IsChecked="{Binding ShowAllSpareParts}"
+                          Content="{Binding ToggleSparePartsButtonText}"
+                          Padding="10,8" CornerRadius="8"/>
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <TextBox Grid.Column="0"
+                     Text="{Binding SparePartsSearchText, Mode=TwoWay}"
+                     Watermark="Caută după cod sau denumire..."
+                     Padding="10" CornerRadius="8"/>
+            <Button Grid.Column="1" Content="✕"
+                    Command="{Binding ClearSparePartsSearchCommand}"
+                    Margin="6,0,0,0" Padding="12,8" CornerRadius="8"/>
+          </Grid>
+
+          <Grid Grid.Row="2">
+            <ListBox ItemsSource="{Binding SpareParts}"
+                     Background="Transparent"
+                     BorderThickness="0">
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Padding" Value="0" />
+                  <Setter Property="Margin" Value="0,0,0,8" />
+                  <Setter Property="Background" Value="Transparent" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:SparePart">
+                  <Border Background="#1E293B" CornerRadius="10" Padding="12" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding Code}" FontWeight="Bold" FontSize="15" Foreground="#38BDF8"/>
+                        <TextBlock Text="{Binding Name}" FontSize="13" Foreground="#E2E8F0" TextWrapping="Wrap"/>
+                      </StackPanel>
+
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                        <Button Content="{Binding DisplayStock, StringFormat='Stoc: {0}'}"
+                                IsHitTestVisible="False"
+                                Focusable="False"
+                                Background="#0F172A"
+                                BorderBrush="#334155"
+                                BorderThickness="1"
+                                Foreground="#94A3B8"
+                                Height="42"
+                                Padding="10,0"
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"
+                                CornerRadius="8"/>
+                        <Button Content="-"
+                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).DecrementSparePartCommand}"
+                                CommandParameter="{Binding}"
+                                Width="42" Height="42" FontSize="20" FontWeight="Bold"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                CornerRadius="8"/>
+                        <TextBlock Text="{Binding Quantity}"
+                                   Width="36" TextAlignment="Center"
+                                   VerticalAlignment="Center" FontSize="18" FontWeight="Bold"/>
+                        <Button Content="+"
+                                Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).IncrementSparePartCommand}"
+                                CommandParameter="{Binding}"
+                                Width="42" Height="42" FontSize="20" FontWeight="Bold"
+                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                CornerRadius="8"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Background="#CC0F172A"
+                    CornerRadius="10"
+                    ZIndex="10"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    IsVisible="{Binding IsBusy}">
+              <StackPanel VerticalAlignment="Center"
+                          HorizontalAlignment="Center"
+                          Spacing="12">
+                <ProgressBar IsIndeterminate="True"
+                             Width="180"
+                             Height="6"
+                             Foreground="#38BDF8"/>
+                <TextBlock Text="Se încarcă piesele de schimb..."
+                           Foreground="White"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Button Grid.Row="3"
+                  Content="SALVEAZĂ CONSUM PIESE"
+                  Command="{Binding SaveSparePartsCommand}"
+                  IsEnabled="{Binding !IsBusy}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Background="#16A34A" Foreground="White"
+                  FontWeight="Bold" FontSize="16"
+                  Padding="14" Margin="0,10,0,0" CornerRadius="10"/>
+        </Grid>
+
+        <!-- ECRAN 5: DOCUMENTE DE SUPORT -->
+        <Grid RowDefinitions="Auto,*" Margin="14"
+              IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=Documents}">
+          <Button Grid.Row="0" Content="← Înapoi la Activitate" Command="{Binding BackToActivityCommand}"
+                  Classes="calypsoSecondary" HorizontalAlignment="Left" Padding="14,0" Margin="0,0,0,12" />
+
+          <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Nu există documente asociate acestei comenzi."
+                         Foreground="#9CA3AF" FontSize="14" HorizontalAlignment="Center"
+                         IsVisible="{Binding !SupportDocuments.Count}" />
+
+              <ItemsControl ItemsSource="{Binding SupportDocuments}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="calypsoCard" Margin="0,0,0,12">
+                      <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontWeight="Bold" FontSize="16" TextWrapping="Wrap" />
+                        <TextBlock Foreground="#9CA3AF" FontSize="13">
+                          <Run Text="📄 " />
+                          <Run Text="{Binding FileName}" />
+                        </TextBlock>
+                        <Button Content="👁️ DESCHIDE PDF"
+                                Command="{Binding #RootView.((vm:MainViewModel)DataContext).OpenPdfDocumentCommand}"
+                                CommandParameter="{Binding}"
+                                Classes="calypsoPrimary" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- ECRAN 5B: VIZUALIZATOR PDF -->
+        <Grid RowDefinitions="Auto,*" Margin="14"
+              IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=PdfViewer}">
+          <Button Grid.Row="0" Content="✕ Închide PDF (Înapoi)" Command="{Binding BackToDocumentsCommand}"
+                  Classes="calypsoSecondary" HorizontalAlignment="Left" Padding="14,0" Margin="0,0,0,12" />
+
+          <Border Grid.Row="1" Background="#F3F4F6" CornerRadius="10" Padding="18">
+            <ScrollViewer>
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding SelectedDocument.FileName}" Foreground="#FF6F00" FontWeight="Bold" FontSize="14" />
+                <TextBlock Text="{Binding SelectedDocument.Title}" Foreground="#121417" FontWeight="Bold" FontSize="18" TextWrapping="Wrap" />
+                <Separator Background="#D1D5DB" Height="1" />
+                <TextBlock Text="{Binding SelectedDocument.MockPdfContent}" Foreground="#1F2937" FontSize="15" LineHeight="24" TextWrapping="Wrap" />
+              </StackPanel>
+            </ScrollViewer>
+          </Border>
+        </Grid>
+
+        <!-- ECRAN 6: MESAJE -->
+        <Grid RowDefinitions="Auto,*,Auto" Margin="14"
+              IsVisible="{Binding CurrentScreen, Converter={StaticResource EqConv}, ConverterParameter=Messages}">
+          <TextBlock Grid.Row="0" Text="MESAJE DISPECERAT" Foreground="#F3F4F6" FontWeight="Bold" FontSize="18" Margin="0,0,0,10" />
+
+          <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding Messages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="calypsoCard" Margin="0,0,0,10">
+                    <StackPanel Spacing="4">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding Sender}" Foreground="#FF6F00" FontWeight="Bold" FontSize="14" />
+                        <TextBlock Grid.Column="1" Text="{Binding Timestamp}" Foreground="#9CA3AF" FontSize="12" />
+                      </Grid>
+                      <TextBlock Text="{Binding Text}" Foreground="#F3F4F6" FontSize="15" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+            <TextBox Grid.Column="0" Watermark="Scrie mesaj către dispecer..." Text="{Binding NewMessageText}"
+                     MinHeight="50" Background="#1E2229" Foreground="#F3F4F6" Margin="0,0,8,0" />
+            <Button Grid.Column="1" Content="Trimite ➤" Command="{Binding SendMessageCommand}" Classes="calypsoPrimary" Width="105" />
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <!-- ========================================================= -->
+      <!-- MODALITATEA 2: LAYOUT DESKTOP / TABLET WIDE (>= 950px)    -->
+      <!-- ========================================================= -->
+      <Grid IsVisible="{Binding ShowDesktopLayout}"
+         ColumnDefinitions="1.15*, 1.7*, 1.15*"
+      Margin="12">
+
+        <!-- ======================================================= -->
+        <!-- COLOANA 1: LISTA COMENZI + FILTRE                       -->
+        <!-- ======================================================= -->
+        <Border Grid.Column="0"
+                Background="#181B20"
+                BorderBrush="#2D333B"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="12"
+                Margin="0,0,12,0">
+          <Grid RowDefinitions="Auto,Auto,Auto,*">
+            <TextBlock Grid.Row="0"
+                       Text="📋 COMENZI DE LUCRU"
+                       Foreground="#FF6F00"
+                       FontWeight="Bold"
+                       FontSize="14"
+                       Margin="0,0,0,10" />
+
+            <TextBox Grid.Row="1"
+                     Watermark="🔍 Caută comandă sau utilaj..."
+                     Text="{Binding SearchQuery}"
+                     MinHeight="40"
+                     FontSize="13"
+                     Background="#1E2229"
+                     Foreground="#F3F4F6"
+                     CornerRadius="8"
+                     Margin="0,0,0,8" />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="0,0,0,10">
+              <Button Content="Toate" Command="{Binding SetFilterCommand}" CommandParameter="Toate" Classes="calypsoSecondary" MinHeight="32" Padding="10,0" FontSize="12" />
+              <Button Content="🔴 Urgente" Command="{Binding SetFilterCommand}" CommandParameter="Urgente" Classes="calypsoSecondary" MinHeight="32" Padding="10,0" FontSize="12" />
+              <Button Content="⏳ În lucru" Command="{Binding SetFilterCommand}" CommandParameter="InLucru" Classes="calypsoSecondary" MinHeight="32" Padding="10,0" FontSize="12" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="3">
+              <ItemsControl ItemsSource="{Binding FilteredOrders}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Command="{Binding #RootView.((vm:MainViewModel)DataContext).OpenOrderCommand}"
+                            CommandParameter="{Binding}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Padding="0"
+                            Margin="0,0,0,8"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch">
+                      <Border Background="#1E2229"
+                              BorderBrush="#2D333B"
+                              BorderThickness="1"
+                              CornerRadius="10"
+                              Padding="10">
+                        <StackPanel Spacing="5">
+                          <Grid ColumnDefinitions="*,Auto,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Id, StringFormat='COMANDĂ {0}'}"
+                                       Foreground="#FF6F00"
+                                       FontWeight="Bold"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+
+                            <Border Grid.Column="1"
+                                    IsVisible="{Binding HasOpenActivity}"
+                                    Background="#1A10B981"
+                                    BorderBrush="#10B981"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    Padding="5,2"
+                                    Margin="0,0,4,0">
+                              <TextBlock Text="⚙ ACTIV" Foreground="#10B981" FontWeight="Bold" FontSize="9" />
+                            </Border>
+
+                            <Border Grid.Column="2"
+                                    Background="#2D333B"
+                                    CornerRadius="5"
+                                    Padding="6,2">
+                              <TextBlock Text="{Binding Priority}" Foreground="#F3F4F6" FontWeight="Bold" FontSize="10" />
+                            </Border>
+                          </Grid>
+
+                          <TextBlock Text="{Binding MachineName}"
+                                     Foreground="#F3F4F6"
+                                     FontWeight="SemiBold"
+                                     FontSize="13"
+                                     TextWrapping="Wrap" />
+
+                          <TextBlock Text="{Binding Location}"
+                                     Foreground="#9CA3AF"
+                                     FontSize="11"
+                                     TextTrimming="CharacterEllipsis" />
+
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding ProgressText}"
+                                       Foreground="#10B981"
+                                       FontWeight="SemiBold"
+                                       FontSize="11"
+                                       VerticalAlignment="Center" />
+
+                            <Button Grid.Column="1"
+                                    Content="✓ Închide"
+                                    Command="{Binding #RootView.((vm:MainViewModel)DataContext).RequestDirectCloseOrderCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsVisible="{Binding !IsClosed}"
+                                    Background="#2D333B"
+                                    BorderBrush="#10B981"
+                                    BorderThickness="1"
+                                    Foreground="#10B981"
+                                    FontSize="10"
+                                    FontWeight="Bold"
+                                    Padding="7,3"
+                                    CornerRadius="6" />
+                          </Grid>
+                        </StackPanel>
+                      </Border>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+
+        <!-- ======================================================= -->
+        <!-- COLOANA 2: WORKSPACE CENTRALE (OPERAȚII + ACTIVITATE)   -->
+        <!-- ======================================================= -->
+        <ScrollViewer Grid.Column="1" Margin="0,0,12,0">
+          <StackPanel Spacing="12" Margin="0,0,4,16">
+
+            <!-- Header Comanda + Lista Operații -->
+            <Border Background="#181B20" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="12" Padding="14">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{Binding SelectedOrder.Id, StringFormat='COMANDĂ {0}'}"
+                               Foreground="#FF6F00" FontWeight="Bold" FontSize="18" />
+                    <TextBlock Text="{Binding SelectedOrder.MachineName}"
+                               Foreground="#F3F4F6" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Text="{Binding SelectedOrder.Location}"
+                               Foreground="#9CA3AF" FontSize="12" />
+                  </StackPanel>
+
+                  <Border Grid.Column="1"
+                          Background="#2D333B"
+                          CornerRadius="8"
+                          Padding="10,6"
+                          VerticalAlignment="Top">
+                    <TextBlock Text="{Binding SelectedOrder.Priority}"
+                               Foreground="#FF6F00" FontWeight="Bold" FontSize="12" />
+                  </Border>
+                </Grid>
+
+                <Separator Background="#2D333B" Height="1" />
+
+                <TextBlock Text="OPERAȚII COMANDĂ (selectează o operație)"
+                           Foreground="#9CA3AF" FontWeight="SemiBold" FontSize="11" />
+
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding SelectedOrder.Operations}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Command="{Binding #RootView.((vm:MainViewModel)DataContext).OpenOperationCommand}"
+                                CommandParameter="{Binding}"
+                                Background="#1E2229"
+                                BorderBrush="#2D333B"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="12,10"
+                                MinWidth="210"
+                                MaxWidth="260">
+                          <StackPanel Spacing="4">
+                            <TextBlock Text="{Binding StatusLabel}" Foreground="#10B981" FontWeight="Bold" FontSize="11" />
+                            <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </Border>
+
+            <!-- Pannello Pontaj Timp + Comenzi Rapide -->
+            <Border Background="#181B20" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="12" Padding="14">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{Binding SelectedOperation.Title, FallbackValue='Selectează o operație'}"
+                               Foreground="#FF6F00" FontWeight="Bold" FontSize="14" />
+                    <TextBlock Text="{Binding SelectedActivity.Title, FallbackValue='Nicio activitate selectată'}"
+                               Foreground="#F3F4F6" FontWeight="Bold" FontSize="16" TextWrapping="Wrap" />
+                  </StackPanel>
+
+                  <Border Grid.Column="1" Background="#121417" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="10" Padding="14,6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SelectedActivity.ElapsedTime, StringFormat='{}{0:hh\\:mm\\:ss}', FallbackValue='00:00:00'}"
+                               Foreground="#10B981"
+                               FontWeight="Black"
+                               FontSize="24"
+                               VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*,*">
+                  <Button Grid.Column="0"
+                          Content="▶ START ACTIVITATE"
+                          Command="{Binding ToggleTimerCommand}"
+                          CommandParameter="START"
+                          Background="#10B981"
+                          Foreground="#0B0D0F"
+                          FontWeight="Bold"
+                          MinHeight="42"
+                          Margin="0,0,5,0"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          CornerRadius="8" />
+                  <Button Grid.Column="1"
+                          Content="⏸ PAUZĂ"
+                          Command="{Binding ToggleTimerCommand}"
+                          CommandParameter="PAUSE"
+                          Classes="calypsoSecondary"
+                          MinHeight="42"
+                          Margin="5,0"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center" />
+                  <Button Grid.Column="2"
+                          Content="⏹ STOP / ÎNCHIDE OPERAȚIA"
+                          Command="{Binding ToggleTimerCommand}"
+                          CommandParameter="STOP"
+                          Background="#FF6F00"
+                          Foreground="White"
+                          FontWeight="Bold"
+                          MinHeight="42"
+                          Margin="5,0,0,0"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          CornerRadius="8" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Timeline Activități Efectuate -->
+            <Border Background="#181B20" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="12" Padding="14">
+              <StackPanel Spacing="8">
+                <TextBlock Text="📋 ACTIVITĂȚI EFECTUATE PE OPERAȚIE" Foreground="#FF6F00" FontWeight="Bold" FontSize="13" />
+
+                <TextBlock Text="Nu există activități înregistrate încă."
+                           Foreground="#9CA3AF" FontSize="13"
+                           IsVisible="{Binding !SelectedOperation.Activities.Count}" />
+
+                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding SelectedOperation.Activities}" Margin="0,0,6,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Command="{Binding #RootView.((vm:MainViewModel)DataContext).SelectActivityCommand}"
+                                CommandParameter="{Binding}"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                Margin="0,0,0,8"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch">
+                          <Panel>
+                            <Border IsVisible="{Binding !IsSelected}"
+                                    Background="#1E2229"
+                                    BorderBrush="#2D333B"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12">
+                              <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                  <TextBlock Grid.Column="0" Text="{Binding Title}" Foreground="#E5E7EB" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                  <Border Grid.Column="1" Background="{Binding StatusColor}" CornerRadius="4" Padding="6,2" VerticalAlignment="Top" Margin="6,0,0,0">
+                                    <TextBlock Text="{Binding StatusText}" Foreground="White" FontWeight="Bold" FontSize="10" />
+                                  </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Notes}" Foreground="#9CA3AF" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Border>
+
+                            <Border IsVisible="{Binding IsSelected}"
+                                    Background="#331E0D"
+                                    BorderBrush="#FF6F00"
+                                    BorderThickness="2"
+                                    CornerRadius="10"
+                                    Padding="12">
+                              <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                  <TextBlock Grid.Column="0" Text="{Binding Title}" Foreground="#FFFFFF" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" />
+                                  <Border Grid.Column="1" Background="{Binding StatusColor}" CornerRadius="4" Padding="6,2" VerticalAlignment="Top" Margin="6,0,0,0">
+                                    <TextBlock Text="{Binding StatusText}" Foreground="White" FontWeight="Bold" FontSize="10" />
+                                  </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Notes}" Foreground="#FDBA74" FontSize="12" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Border>
+                          </Panel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </Border>
+
+            <!-- Gestionare Note Operator -->
+            <Border Background="#181B20" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="12" Padding="14">
+              <StackPanel Spacing="8">
+                <TextBlock Text="📝 NOTE OPERATOR (ACTIVITATE SELECTATĂ)" Foreground="#F3F4F6" FontWeight="Bold" FontSize="13" />
+                <TextBlock Text="{Binding SelectedActivity.Notes}" Foreground="#9CA3AF" FontSize="13" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0" Watermark="Scrie observație..." Text="{Binding NewNoteText}"
+                           MinHeight="42" Background="#121417" Foreground="#F3F4F6" CornerRadius="8" Margin="0,0,8,0" />
+                  <Button Grid.Column="1" Content="+ Adaugă Notă" Command="{Binding AddNoteCommand}" Classes="calypsoSecondary" Padding="14,0" MinHeight="42" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ======================================================= -->
+        <!-- COLOANA 3: PANNELLO CONTESTUALE (RICAMBI, DOCS, CHAT)   -->
+        <!-- ======================================================= -->
+        <ScrollViewer Grid.Column="2">
+          <StackPanel Spacing="12" Margin="0,0,4,16">
+
+            <!-- 1. PIESE DE SCHIMB -->
+            <Expander Header="⚙️ PIESE DE SCHIMB"
+                      IsExpanded="True"
+                      HorizontalAlignment="Stretch"
+                      Background="#181B20"
+                      BorderBrush="#2D333B"
+                      BorderThickness="1"
+                      CornerRadius="12">
+              <StackPanel Spacing="8" Margin="4,8,4,4">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0"
+                           Text="{Binding SparePartsSearchText, Mode=TwoWay}"
+                           Watermark="Caută piesă..."
+                           FontSize="12"
+                           MinHeight="36"
+                           Margin="0,0,6,0"
+                           CornerRadius="8" />
+                  <ToggleButton Grid.Column="1"
+                                IsChecked="{Binding ShowAllSpareParts}"
+                                Content="{Binding ToggleSparePartsButtonText}"
+                                FontSize="11"
+                                Padding="8,6"
+                                CornerRadius="8" />
+                </Grid>
+
+                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding SpareParts}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="models:SparePart">
+                        <Border Background="#1E293B" CornerRadius="8" Padding="8" Margin="0,0,0,6">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,6,0">
+                              <TextBlock Text="{Binding Code}" FontWeight="Bold" FontSize="12" Foreground="#38BDF8" />
+                              <TextBlock Text="{Binding Name}" FontSize="11" Foreground="#E2E8F0" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding DisplayStock, StringFormat='Stoc: {0}'}" FontSize="10" Foreground="#94A3B8" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                              <Button Content="-"
+                                      Command="{Binding #RootView.((vm:MainViewModel)DataContext).DecrementSparePartCommand}"
+                                      CommandParameter="{Binding}"
+                                      Width="30" Height="30" FontSize="15" FontWeight="Bold"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                      CornerRadius="6" />
+                              <TextBlock Text="{Binding Quantity}"
+                                         Width="26" TextAlignment="Center"
+                                         VerticalAlignment="Center" FontSize="14" FontWeight="Bold" />
+                              <Button Content="+"
+                                      Command="{Binding #RootView.((vm:MainViewModel)DataContext).IncrementSparePartCommand}"
+                                      CommandParameter="{Binding}"
+                                      Width="30" Height="30" FontSize="15" FontWeight="Bold"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                      CornerRadius="6" />
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <Button Content="💾 SALVEAZĂ CONSUM PIESE"
+                        Command="{Binding SaveSparePartsCommand}"
+                        IsEnabled="{Binding !IsBusy}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Background="#16A34A"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        FontSize="12"
+                        Padding="10,8"
+                        CornerRadius="8" />
+              </StackPanel>
+            </Expander>
+
+            <!-- 2. DOCUMENTE SUPORT -->
+            <Expander Header="📄 DOCUMENTE SUPORT"
+                      IsExpanded="True"
+                      HorizontalAlignment="Stretch"
+                      Background="#181B20"
+                      BorderBrush="#2D333B"
+                      BorderThickness="1"
+                      CornerRadius="12">
+              <StackPanel Spacing="8" Margin="4,8,4,4">
+                <TextBlock Text="Nu există documente asociate."
+                           Foreground="#9CA3AF" FontSize="12"
+                           IsVisible="{Binding !SupportDocuments.Count}" />
+
+                <ItemsControl ItemsSource="{Binding SupportDocuments}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="#1E2229" BorderBrush="#2D333B" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,6">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding Title}" Foreground="#F3F4F6" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding FileName}" Foreground="#9CA3AF" FontSize="11" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <Button Grid.Column="1"
+                                  Content="👁️ PDF"
+                                  Command="{Binding #RootView.((vm:MainViewModel)DataContext).OpenPdfDocumentCommand}"
+                                  CommandParameter="{Binding}"
+                                  Background="#FF6F00"
+                                  Foreground="White"
+                                  FontWeight="Bold"
+                                  FontSize="11"
+                                  Padding="10,6"
+                                  CornerRadius="6"
+                                  VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Expander>
+
+            <!-- 3. DISPECERAT / CHAT -->
+            <Expander Header="💬 DISPECERAT"
+                      IsExpanded="True"
+                      HorizontalAlignment="Stretch"
+                      Background="#181B20"
+                      BorderBrush="#2D333B"
+                      BorderThickness="1"
+                      CornerRadius="12">
+              <StackPanel Spacing="8" Margin="4,8,4,4">
+                <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding Messages}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="#1E2229" CornerRadius="8" Padding="8" Margin="0,0,0,6">
+                          <StackPanel Spacing="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Text="{Binding Sender}" Foreground="#FF6F00" FontWeight="Bold" FontSize="11" />
+                              <TextBlock Grid.Column="1" Text="{Binding Timestamp}" Foreground="#9CA3AF" FontSize="10" />
+                            </Grid>
+                            <TextBlock Text="{Binding Text}" Foreground="#F3F4F6" FontSize="12" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Grid.Column="0"
+                           Watermark="Mesaj dispecer..."
+                           Text="{Binding NewMessageText}"
+                           FontSize="12"
+                           MinHeight="38"
+                           Background="#121417"
+                           Foreground="#F3F4F6"
+                           Margin="0,0,6,0"
+                           CornerRadius="8" />
+                  <Button Grid.Column="1"
+                          Content="➤"
+                          Command="{Binding SendMessageCommand}"
+                          Background="#FF6F00"
+                          Foreground="White"
+                          FontWeight="Bold"
+                          Width="42"
+                          MinHeight="38"
+                          HorizontalContentAlignment="Center"
+                          CornerRadius="8" />
+                </Grid>
+              </StackPanel>
+            </Expander>
+
+          </StackPanel>
+        </ScrollViewer>
+
+      </Grid>
+
+      <!-- ========================================================= -->
+      <!-- MODALELE DE CONFIRMARE / AVERTIZARE (COMUNE)              -->
+      <!-- ========================================================= -->
+      <Border Background="#CC000000" IsVisible="{Binding ShowCloseOperationModal}" Padding="20" ZIndex="15">
+        <Border Classes="calypsoCard" Background="#1E2229" VerticalAlignment="Center" MaxWidth="460">
+          <StackPanel Spacing="14">
+            <TextBlock Text="Închidere Operație" Foreground="#FF6F00" FontWeight="Bold" FontSize="19" />
+            <TextBlock Text="Dorești să închizi definitiv această operație și să o marchezi ca executată?"
+                       Foreground="#F3F4F6" FontSize="16" TextWrapping="Wrap" />
+            <Button Content="Da, închide Operația" Command="{Binding ConfirmCloseOperationCommand}" Classes="calypsoPrimary" />
+            <Button Content="Nu, anulează" Command="{Binding CancelCloseOperationCommand}" Classes="calypsoSecondary" />
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <Border Background="#CC000000" IsVisible="{Binding ShowCloseOrderModal}" Padding="20" ZIndex="15">
+        <Border Classes="calypsoCard" Background="#1E2229" VerticalAlignment="Center" MaxWidth="460">
+          <StackPanel Spacing="14">
+            <TextBlock Text="Confirmare Închidere Comandă" Foreground="#FF6F00" FontWeight="Bold" FontSize="19" />
+            <TextBlock Text="Toate operațiile din această comandă au fost închise. Dorești să închizi și COMANDA curentă?"
+                       Foreground="#F3F4F6" FontSize="16" TextWrapping="Wrap" />
+            <Button Content="Da, închide Comanda" Command="{Binding ConfirmCloseOrderTooCommand}" Classes="calypsoPrimary" />
+            <Button Content="Nu, lasă Comanda deschisă" Command="{Binding ConfirmCloseOrderOnlyCommand}" Classes="calypsoSecondary" />
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <Border Background="#CC000000" IsVisible="{Binding ShowDirectCloseOrderModal}" Padding="20" ZIndex="15">
+        <Border Classes="calypsoCard" Background="#1E2229" VerticalAlignment="Center" MaxWidth="460">
+          <StackPanel Spacing="14">
+            <TextBlock Text="⚠️ Avertizare Închidere Comandă" Foreground="#FF6F00" FontWeight="Bold" FontSize="19" />
+            <TextBlock Text="{Binding DirectCloseOrderWarningMessage}"
+                       Foreground="#F3F4F6" FontSize="16" TextWrapping="Wrap" />
+            <Button Content="Da, marchează ca Executată" Command="{Binding ConfirmDirectCloseOrderCommand}" Classes="calypsoPrimary" />
+            <Button Content="Nu, anulează" Command="{Binding CancelDirectCloseOrderCommand}" Classes="calypsoSecondary" />
+          </StackPanel>
+        </Border>
+      </Border>
+
+      <Border Grid.Row="0" Grid.RowSpan="4"
+              Background="#CC000000"
+              ZIndex="20"
+              IsVisible="{Binding ShowUnsavedSparePartsModal}">
+        <Border Background="#1E293B"
+                BorderBrush="#F59E0B"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="20"
+                Margin="16"
+                MaxWidth="460"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Stretch">
+          <StackPanel Spacing="14">
+            <TextBlock Text="⚠️ Modificări nesalvate"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       Foreground="#FBBF24"
+                       HorizontalAlignment="Center"/>
+
+            <TextBlock Text="Ai modificat cantitatea la una sau mai multe piese de schimb, dar nu ai salvat. Ce dorești să faci?"
+                       FontSize="14"
+                       Foreground="#E2E8F0"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"/>
+
+            <Button Content="💾 Salvează și ieși"
+                    Command="{Binding SaveSparePartsAndLeaveCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Background="#16A34A"
+                    Foreground="White"
+                    FontWeight="Bold"
+                    Padding="12"
+                    CornerRadius="8"/>
+
+            <Button Content="🗑️ Ieși fără să salvezi"
+                    Command="{Binding DiscardSparePartsAndLeaveCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Background="#DC2626"
+                    Foreground="White"
+                    FontWeight="SemiBold"
+                    Padding="12"
+                    CornerRadius="8"/>
+
+            <Button Content="Anulează (rămân aici)"
+                    Command="{Binding CancelLeaveSparePartsCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Background="#334155"
+                    Foreground="White"
+                    Padding="10"
+                    CornerRadius="8"/>
+          </StackPanel>
+        </Border>
+      </Border>
+
+    </Grid>
+
+    <!-- ========================================================= -->
+    <!-- BOTTOM NAVIGATION BAR (SOLO MOBILE)                       -->
+    <!-- ========================================================= -->
+    <Border Grid.Row="2"
+            IsVisible="{Binding ShowBottomNavBar}"
+            Background="#181B20"
+            BorderBrush="#2D333B"
+            BorderThickness="0,1,0,0"
+            Padding="10,8">
+      <Grid ColumnDefinitions="*,*">
+        <Button Grid.Column="0" Content="📋 Comenzi" Command="{Binding NavigateTabCommand}" CommandParameter="Orders" Classes="calypsoSecondary" HorizontalAlignment="Stretch" Margin="0,0,4,0" />
+        <Button Grid.Column="1" Content="💬 Mesaje" Command="{Binding NavigateTabCommand}" CommandParameter="Messages" Classes="calypsoSecondary" HorizontalAlignment="Stretch" Margin="4,0,0,0" />
+      </Grid>
+    </Border>
+
+    <!-- ========================================================= -->
+    <!-- MODAL AVERTIZARE: STOC EPUIZAT                            -->
+    <!-- ========================================================= -->
+    <Border Grid.Row="0" Grid.RowSpan="4"
+            Background="#CC000000"
+            ZIndex="25"
+            IsVisible="{Binding ShowOutOfStockModal}">
+      <Border Background="#1E293B"
+              BorderBrush="#EF4444"
+              BorderThickness="1"
+              CornerRadius="12"
+              Padding="20"
+              Margin="16"
+              MaxWidth="460"
+              VerticalAlignment="Center"
+              HorizontalAlignment="Stretch">
+        <StackPanel Spacing="14">
+          <TextBlock Text="⚠️ Stoc epuizat"
+                     FontSize="18"
+                     FontWeight="Bold"
+                     Foreground="#EF4444"
+                     HorizontalAlignment="Center"/>
+
+          <TextBlock Text="{Binding OutOfStockWarningMessage}"
+                     FontSize="15"
+                     Foreground="#F3F4F6"
+                     TextWrapping="Wrap"
+                     TextAlignment="Center"/>
+
+          <Button Content="Am înțeles"
+                  Command="{Binding CloseOutOfStockModalCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Background="#EF4444"
+                  Foreground="White"
+                  FontWeight="Bold"
+                  Padding="12"
+                  CornerRadius="8"/>
+        </StackPanel>
+      </Border>
+    </Border>
+
+  </Grid>
+
+</UserControl>

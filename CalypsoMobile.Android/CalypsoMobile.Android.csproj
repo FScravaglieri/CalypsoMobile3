@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0-android</TargetFramework>
+		<SupportedOSPlatformVersion>21</SupportedOSPlatformVersion>
+		<RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+		<CheckEolTargetFramework>false</CheckEolTargetFramework>
+		<Nullable>enable</Nullable>
+		<ApplicationId>com.calypso.mobile</ApplicationId>
+		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<NoWarn>$(NoWarn);NETSDK1202</NoWarn>
+		<AndroidPackageFormat>apk</AndroidPackageFormat>
+		<AndroidCreatePackagePerAbi>false</AndroidCreatePackagePerAbi>
+		<AndroidUseAapt2>true</AndroidUseAapt2>
+		<Platforms>AnyCPU</Platforms>
+
+		<!-- Semnarea automată cu noul keystore -->
+		<AndroidKeyStore>True</AndroidKeyStore>
+		<AndroidSigningKeyStore>calypso_nou.keystore</AndroidSigningKeyStore>
+		<AndroidSigningStorePass>Pippo123$</AndroidSigningStorePass>
+		<AndroidSigningKeyAlias>calypso</AndroidSigningKeyAlias>
+		<AndroidSigningKeyPass>Pippo123$</AndroidSigningKeyPass>
+	</PropertyGroup>
+
+
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia.Android" Version="11.2.5" />
+		<PackageReference Include="Microsoft.Maui.Essentials" Version="10.0.0" />
+	</ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CalypsoMobile\CalypsoMobile.csproj" />
+  </ItemGroup>
+</Project>
